@@ -4,7 +4,7 @@ const {
   addFavourite,
   removeFavourite,
   getFavourites,
-} = require("../Controller/favoriteController");
+} = require("../Controllers/favoriteController");
 const protect = require("../middleware/authMiddleware");
 
 // every route below needs the user to be logged in

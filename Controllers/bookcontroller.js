@@ -1,6 +1,8 @@
 const fs = require('fs');
 const cloudinary = require('../db/cloudinary');
-
+const Chapter = require('../model/chapter');
+const Progress = require('../model/Progress');
+const User = require('../model/User');
 const Book = require("../model/book");
 
 // turns minutes into readable text, e.g. 90 becomes "1 hr 30 min"
@@ -132,4 +134,93 @@ const addBook = async (req, res) => {
   }
 };
 
-module.exports = { getBooks, getBookById, addBook };
+// GET THE BOOKS I ADDED
+const getMyBooks = async (req, res) => {
+  try {
+    const books = await Book.find({ uploadedBy: req.user._id }).sort({
+      createdAt: -1
+    });
+
+    const result = books.map((book) => {
+      const item = book.toObject();
+      item.durationText = makeDurationText(book.duration);
+      return item;
+    });
+
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// EDIT MY BOOK
+const updateBook = async (req, res) => {
+  try {
+    const book = await Book.findById(req.params.id);
+
+    if (!book) {
+      return res.status(404).json({ message: 'Book not found' });
+    }
+
+    // only the person who added the book can edit it
+    const isOwner =
+      book.uploadedBy && book.uploadedBy.toString() === req.user._id.toString();
+
+    if (!isOwner) {
+      return res.status(403).json({ message: 'This is not your book' });
+    }
+
+    const { title, author, description, category } = req.body;
+
+    // change only the fields that were sent
+    if (title !== undefined) book.title = title;
+    if (author !== undefined) book.author = author;
+    if (description !== undefined) book.description = description;
+    if (category !== undefined) book.category = category;
+
+    await book.save();
+
+    res.json(book);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// DELETE A BOOK (the owner or an admin)
+const deleteBook = async (req, res) => {
+  try {
+    const book = await Book.findById(req.params.id);
+
+    if (!book) {
+      return res.status(404).json({ message: 'Book not found' });
+    }
+
+    const isOwner =
+      book.uploadedBy && book.uploadedBy.toString() === req.user._id.toString();
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: 'This is not your book' });
+    }
+
+    // clean up everything that belonged to this book
+    await Chapter.deleteMany({ book: book._id });
+    await Progress.deleteMany({ book: book._id });
+    await User.updateMany({}, { $pull: { favourites: book._id } });
+
+    await book.deleteOne();
+
+    res.json({ message: 'Book deleted' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = {
+  getBooks,
+  getBookById,
+  addBook,
+  getMyBooks,
+  updateBook,
+  deleteBook
+};

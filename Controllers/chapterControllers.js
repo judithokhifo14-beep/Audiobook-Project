@@ -88,4 +88,45 @@ const getChapters = async (req, res) => {
   }
 };
 
-module.exports = { addChapter, getChapters };
+// DELETE A CHAPTER (the book's owner or an admin)
+const deleteChapter = async (req, res) => {
+  try {
+    const book = await Book.findById(req.params.id);
+
+    if (!book) {
+      return res.status(404).json({ message: 'Book not found' });
+    }
+
+    const isOwner =
+      book.uploadedBy && book.uploadedBy.toString() === req.user._id.toString();
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ message: 'This is not your book' });
+    }
+
+    // find the chapter, making sure it belongs to this book
+    const chapter = await Chapter.findOne({
+      _id: req.params.chapterId,
+      book: book._id
+    });
+
+    if (!chapter) {
+      return res.status(404).json({ message: 'Chapter not found' });
+    }
+
+    // take this chapter's length off the book's total
+    book.duration = book.duration - chapter.duration;
+    if (book.duration < 0) {
+      book.duration = 0;
+    }
+    await book.save();
+
+    await chapter.deleteOne();
+
+    res.json({ message: 'Chapter deleted' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+module.exports = { addChapter, getChapters, deleteChapter };

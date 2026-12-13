@@ -25,5 +25,9 @@ app.use((err, req, res, next) => {
   res.status(400).json({ message: err.message });
 });
 
+app.get('/health', (req, res) => {
+  res.json({ status: 'OK' });
+});
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
