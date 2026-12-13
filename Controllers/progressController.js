@@ -1,4 +1,4 @@
-const Progress = require('../model/Progress');
+const Progress = require('../model/progress');
 const Chapter = require('../model/chapter');
 
 // SAVE HOW FAR THE USER HAS LISTENED

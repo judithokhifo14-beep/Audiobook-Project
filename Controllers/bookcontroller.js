@@ -1,7 +1,7 @@
 const fs = require('fs');
 const cloudinary = require('../db/cloudinary');
 const Chapter = require('../model/chapter');
-const Progress = require('../model/Progress');
+const Progress = require('../model/progress');
 const User = require('../model/User');
 const Book = require("../model/book");
 
