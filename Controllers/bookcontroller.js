@@ -2,7 +2,7 @@ const fs = require('fs');
 const cloudinary = require('../db/cloudinary');
 const Chapter = require('../model/chapter');
 const Progress = require('../model/progress');
-const User = require('../model/User');
+const User = require('../model/user');
 const Book = require("../model/book");
 
 // turns minutes into readable text, e.g. 90 becomes "1 hr 30 min"
