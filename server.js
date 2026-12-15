@@ -15,8 +15,6 @@ app.use(express.json());
 
 app.use(express.static('public'));
 
-const cors = require('cors');
-
 app.use('/auth', require('./routes/route'));
 
 app.use('/books', require('./routes/bookroutes'));
