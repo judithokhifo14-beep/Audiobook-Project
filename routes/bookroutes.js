@@ -7,6 +7,7 @@ const {
   getMyBooks,
   updateBook,
   deleteBook,
+  getCategories,
 } = require("../Controllers/bookcontroller");
 const {
   addChapter,
