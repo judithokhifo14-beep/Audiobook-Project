@@ -14,7 +14,9 @@ app.use(cors());
 app.use(express.json());
 
 app.use(express.static('public'));
-
+app.get('/', (req, res)=>{
+  res.send('Audiobook API is running')
+})
 app.use('/auth', require('./routes/route'));
 
 app.use('/books', require('./routes/bookroutes'));
