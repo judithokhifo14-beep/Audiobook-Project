@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audiobook - Book</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">Audiobook</a>
+    <div id="links"></div>
+  </header>
+
+  <main>
+    <p id="status" class="message"></p>
+
+    <div class="book-top">
+      <div id="coverBox"></div>
+      <div class="book-info">
+        <h2 id="title"></h2>
+        <p id="author"></p>
+        <p id="info"></p>
+        <p id="description"></p>
+        <button id="favBtn" style="display: none;"></button>
+        <p id="loginNote"></p>
+      </div>
+    </div>
+
+    <div class="player">
+      <p id="nowPlaying">Choose a chapter to start listening</p>
+      <p id="resumeNote"></p>
+      <audio id="audio" controls></audio>
+    </div>
+
+    <h3>Chapters</h3>
+    <div id="chapters"></div>
+  </main>
+
+  <script src="common.js"></script>
+  <script>
+    // the book's id is in the address, like book.html?id=123
+    const params = new URLSearchParams(window.location.search);
+    const bookId = params.get('id');
+
+    const status = document.getElementById('status');
+    const coverBox = document.getElementById('coverBox');
+    const favBtn = document.getElementById('favBtn');
+    const loginNote = document.getElementById('loginNote');
+    const nowPlaying = document.getElementById('nowPlaying');
+    const resumeNote = document.getElementById('resumeNote');
+    const audio = document.getElementById('audio');
+    const chaptersBox = document.getElementById('chapters');
+
+    let chapters = [];
+    let currentIndex = -1;
+    let isFavourite = false;
+
+    // turns 125 seconds into "2:05"
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return mins + ':' + (secs < 10 ? '0' : '') + secs;
+    }
+
+    // BOOK DETAILS
+    function showBook(book) {
+      document.title = book.title;
+      document.getElementById('title').textContent = book.title;
+      document.getElementById('author').textContent = 'By ' + book.author;
+      document.getElementById('info').textContent =
+        (book.category || '') + ' ' + (book.durationText ? '· ' + book.durationText : '');
+      document.getElementById('description').textContent = book.description || '';
+
+      if (book.coverUrl) {
+        const img = document.createElement('img');
+        img.src = book.coverUrl;
+        coverBox.appendChild(img);
+      } else {
+        const empty = document.createElement('div');
+        empty.className = 'nocover';
+        empty.textContent = 'No cover';
+        coverBox.appendChild(empty);
+      }
+    }
+
+    // CHAPTER LIST
+    function showChapters() {
+      chaptersBox.textContent = '';
+
+      if (chapters.length === 0) {
+        chaptersBox.textContent = 'This book has no chapters yet.';
+        return;
+      }
+
+      for (let i = 0; i < chapters.length; i++) {
+        const button = document.createElement('button');
+        button.className = 'chapter';
+        button.textContent =
+          chapters[i].order + '. ' + chapters[i].title +
+          ' (' + formatTime(chapters[i].duration) + ')';
+        button.onclick = function () {
+          selectChapter(i, 0, true);
+        };
+        chaptersBox.appendChild(button);
+      }
+    }
+
+    // LOAD A CHAPTER INTO THE PLAYER
+    function selectChapter(index, startAt, autoplay) {
+      currentIndex = index;
+      const chapter = chapters[index];
+
+      audio.src = chapter.audioUrl;
+
+      // once the audio is ready, jump to the saved position
+      audio.onloadedmetadata = function () {
+        if (startAt > 0) {
+          audio.currentTime = startAt;
+        }
+        audio.onloadedmetadata = null;
+      };
+
+      nowPlaying.textContent = 'Now: ' + chapter.order + '. ' + chapter.title;
+
+      // highlight the chapter that is playing
+      for (let i = 0; i < chaptersBox.children.length; i++) {
+        chaptersBox.children[i].classList.remove('current');
+      }
+      chaptersBox.children[index].classList.add('current');
+
+      if (autoplay) {
+        audio.play();
+      }
+    }
+
+    // when a chapter ends, start the next one
+    audio.onended = function () {
+      if (currentIndex + 1 < chapters.length) {
+        selectChapter(currentIndex + 1, 0, true);
+        saveProgress();
+      }
+    };
+
+    // SAVE PROGRESS
+    async function saveProgress() {
+      if (!getToken() || currentIndex < 0) {
+        return;
+      }
+
+      try {
+        await callApi('/progress/' + bookId, 'POST', {
+          chapterId: chapters[currentIndex]._id,
+          position: Math.floor(audio.currentTime)
+        });
+      } catch (error) {
+        // saving progress should never interrupt the listener
+      }
+    }
+
+    // save when the listener pauses, and every 15 seconds while playing
+    audio.onpause = saveProgress;
+
+    setInterval(function () {
+      if (!audio.paused) {
+        saveProgress();
+      }
+    }, 15000);
+
+    // RESUME WHERE THE LISTENER STOPPED
+    async function resumeProgress() {
+      if (chapters.length === 0) {
+        return;
+      }
+
+      const saved = await callApi('/progress/' + bookId);
+
+      if (saved.chapter) {
+        for (let i = 0; i < chapters.length; i++) {
+          if (chapters[i]._id === saved.chapter) {
+            selectChapter(i, saved.position, false);
+            resumeNote.textContent = 'Continuing from ' + formatTime(saved.position);
+            return;
+          }
+        }
+      }
+    }
+
+    // FAVOURITE BUTTON
+    function updateFavButton() {
+      favBtn.textContent = isFavourite ? 'Remove from favourites' : 'Add to favourites';
+    }
+
+    async function setupFavourite() {
+      const favourites = await callApi('/favourites');
+
+      for (const book of favourites) {
+        if (book._id === bookId) {
+          isFavourite = true;
+        }
+      }
+
+      favBtn.style.display = 'inline-block';
+      updateFavButton();
+    }
+
+    favBtn.onclick = async function () {
+      try {
+        if (isFavourite) {
+          await callApi('/favourites/' + bookId, 'DELETE');
+          isFavourite = false;
+        } else {
+          await callApi('/favourites/' + bookId, 'POST');
+          isFavourite = true;
+        }
+        updateFavButton();
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    };
+
+    // START
+    async function loadPage() {
+      if (!bookId) {
+        status.textContent = 'No book chosen.';
+        return;
+      }
+
+      status.textContent = 'Loading... (the first load can take up to a minute)';
+
+      try {
+        const book = await callApi('/books/' + bookId);
+        showBook(book);
+
+        chapters = await callApi('/books/' + bookId + '/chapters');
+        showChapters();
+        status.textContent = '';
+
+        if (getToken()) {
+          await setupFavourite();
+          await resumeProgress();
+        } else {
+          loginNote.textContent = 'Log in to save favourites and your listening progress.';
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    }
+
+    showHeaderLinks();
+    loadPage();
+  </script>
+</body>
+</html>

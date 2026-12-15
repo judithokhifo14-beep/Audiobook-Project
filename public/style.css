@@ -1,0 +1,50 @@
+.book-top {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: white;
+  padding: 16px;
+  border-radius: 8px;
+}
+
+.book-top img,
+.book-top .nocover {
+  width: 200px;
+  height: 260px;
+  object-fit: cover;
+  background: #ddd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.book-info {
+  flex: 1;
+  min-width: 220px;
+}
+
+.player {
+  background: white;
+  padding: 16px;
+  border-radius: 8px;
+  margin: 16px 0;
+}
+
+.player audio {
+  width: 100%;
+}
+
+.chapter {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: white;
+  color: #222;
+  border: 1px solid #ddd;
+  margin-bottom: 6px;
+}
+
+.chapter.current {
+  background: #2c3e50;
+  color: white;
+}

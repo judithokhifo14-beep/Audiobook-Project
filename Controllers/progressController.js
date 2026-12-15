@@ -69,6 +69,7 @@ const getProgress = async (req, res) => {
 };
 
 // CONTINUE LISTENING: THE BOOKS THE USER STARTED RECENTLY
+// CONTINUE LISTENING: THE BOOKS THE USER STARTED RECENTLY
 const getContinueListening = async (req, res) => {
   try {
     const list = await Progress.find({ user: req.user._id })
@@ -77,7 +78,35 @@ const getContinueListening = async (req, res) => {
       .populate('book', 'title author coverUrl category duration')
       .populate('chapter', 'title order duration');
 
-    res.json(list);
+    const result = [];
+
+    for (const item of list) {
+      const entry = item.toObject();
+
+      if (item.book && item.chapter) {
+        // add up the chapters before this one, plus the position in this one
+        const before = await Chapter.find({
+          book: item.book._id,
+          order: { $lt: item.chapter.order }
+        });
+
+        let listened = item.position;
+        for (const chapter of before) {
+          listened = listened + chapter.duration;
+        }
+
+        const total = item.book.duration;
+
+        entry.percent =
+          total > 0 ? Math.min(100, Math.round((listened / total) * 100)) : 0;
+        entry.secondsLeft = Math.max(0, total - listened);
+        entry.completed = total > 0 && entry.secondsLeft <= 10;
+      }
+
+      result.push(entry);
+    }
+
+    res.json(result);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

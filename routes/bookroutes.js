@@ -19,6 +19,11 @@ const uploadAudio = require("../middleware/uploadAudio");
 
 router.get("/", getBooks);
 
+router.get('/', getBooks);
+router.get('/categories', getCategories);
+router.get('/mine', protect, getMyBooks);
+router.get('/:id', getBookById);
+
 // "mine" must come BEFORE "/:id", or the server would treat "mine" as a book id
 router.get("/mine", protect, getMyBooks);
 

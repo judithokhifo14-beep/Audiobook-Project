@@ -6,11 +6,13 @@ const app = express();
 
 connectDB();
 
+app.use(cors());
+
 app.use(express.json());
 
-app.get('/', (req, res) => {
-  res.json({ message: 'Audiobook API is running' });
-});
+app.use(express.static('public'));
+
+const cors = require('cors');
 
 app.use('/auth', require('./routes/route'));
 

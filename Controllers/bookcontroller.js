@@ -35,16 +35,16 @@ const getBooks = async (req, res) => {
 
     const filter = {};
 
-    if (category) {
-      filter.category = category;
-    }
+   if (search) {
+  // treat special characters typed by the user as plain letters
+  const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    if (search) {
-      filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { author: { $regex: search, $options: 'i' } }
-      ];
-    }
+  filter.$or = [
+    { title: { $regex: safeSearch, $options: 'i' } },
+    { author: { $regex: safeSearch, $options: 'i' } },
+    { category: { $regex: safeSearch, $options: 'i' } }
+  ];
+}
 
     // count all matching books, then take only this page (newest first)
     const totalBooks = await Book.countDocuments(filter);
@@ -216,11 +216,30 @@ const deleteBook = async (req, res) => {
   }
 };
 
+// GET THE LIST OF CATEGORIES IN USE
+const getCategories = async (req, res) => {
+  try {
+    // distinct gives each category once
+    const categories = await Book.distinct('category');
+
+    // remove empty ones and sort A to Z
+    const list = categories.filter(function (name) {
+        return name;
+      })
+      .sort();
+
+    res.json(list);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   getBooks,
   getBookById,
   addBook,
   getMyBooks,
   updateBook,
-  deleteBook
+  deleteBook,
+  getCategories
 };
