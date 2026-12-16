@@ -82,7 +82,7 @@ const getContinueListening = async (req, res) => {
 
     for (const item of list) {
       const entry = item.toObject();
-
+      if (item.book && item.chapter)
       if (item.book && item.chapter) {
         // add up the chapters before this one, plus the position in this one
         const before = await Chapter.find({
