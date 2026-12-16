@@ -1,0 +1,38 @@
+// remembers how many times each address tried to log in or register
+const attempts = {};
+
+const MAX_ATTEMPTS = 20;
+const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+
+function loginLimiter(req, res, next) {
+  const key = req.ip;
+  const now = Date.now();
+
+  // start a fresh record if there is none, or the 15 minutes are over
+  if (!attempts[key] || now > attempts[key].resetAt) {
+    attempts[key] = { count: 0, resetAt: now + WINDOW_MS };
+  }
+
+  // too many attempts, so stop here
+  if (attempts[key].count >= MAX_ATTEMPTS) {
+    return res
+      .status(429)
+      .json({ message: 'Too many attempts. Please try again in 15 minutes.' });
+  }
+
+  // count this attempt, then let the request through
+  attempts[key].count = attempts[key].count + 1;
+  next();
+}
+
+// every 15 minutes, throw away old records so memory does not grow
+setInterval(function () {
+  const now = Date.now();
+  for (const key in attempts) {
+    if (now > attempts[key].resetAt) {
+      delete attempts[key];
+    }
+  }
+}, WINDOW_MS);
+
+module.exports = loginLimiter;

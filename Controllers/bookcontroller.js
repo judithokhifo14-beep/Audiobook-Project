@@ -4,6 +4,7 @@ const Chapter = require('../model/chapter');
 const Progress = require('../model/progress');
 const User = require('../model/user');
 const Book = require("../model/book");
+const Report = require('../model/Report');
 
 // turns minutes into readable text, e.g. 90 becomes "1 hr 30 min"
 // turns seconds into readable text, e.g. 5400 becomes "1 hr 30 min"
@@ -202,6 +203,10 @@ const deleteBook = async (req, res) => {
     if (!isOwner && !isAdmin) {
       return res.status(403).json({ message: 'This is not your book' });
     }
+  await Chapter.deleteMany({ book: book._id });
+await Progress.deleteMany({ book: book._id });
+await User.updateMany({}, { $pull: { favourites: book._id } });
+await Report.deleteMany({ book: book._id });
 
     // clean up everything that belonged to this book
     await Chapter.deleteMany({ book: book._id });

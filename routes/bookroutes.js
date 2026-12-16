@@ -1,5 +1,6 @@
 const express = require("express");
 const router = express.Router();
+const { reportBook } = require('../Controllers/reportController');
 const {
   getBooks,
   getBookById,
@@ -37,5 +38,7 @@ router.delete("/:id", protect, deleteBook);
 router.get("/:id/chapters", getChapters);
 router.post("/:id/chapters", protect, uploadAudio.single("audio"), addChapter);
 router.delete("/:id/chapters/:chapterId", protect, deleteChapter);
+
+router.post('/:id/report', protect, reportBook);
 
 module.exports = router;

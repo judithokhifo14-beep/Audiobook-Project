@@ -10,10 +10,19 @@ const makeToken = (id) => {
 // REGISTER
 const register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, password } = req.body;
+
+    // remove spaces and use small letters, so Ada@Test.com and ada@test.com are the same
+    const email = (req.body.email || '').trim().toLowerCase();
 
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'Please fill in all fields' });
+    }
+
+    if (password.length < 8) {
+      return res
+        .status(400)
+        .json({ message: 'Password must be at least 8 characters' });
     }
 
     // check if email is already used
@@ -45,7 +54,12 @@ const register = async (req, res) => {
 // LOGIN
 const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { password } = req.body;
+    const email = (req.body.email || '').trim().toLowerCase();
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Wrong email or password' });
+    }
 
     // find the user by email
     const user = await User.findOne({ email: email });
