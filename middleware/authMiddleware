@@ -18,6 +18,10 @@ const protect = async (req, res, next) => {
     // find the user and attach them to the request (without the password)
     req.user = await User.findById(decoded.id).select("-password");
 
+    if (!req.user) {
+  return res.status(401).json({ message: 'Account not found' });
+}
+
     next(); // let the request continue
   } catch (error) {
     console.log(error.message)

@@ -2,6 +2,7 @@ const fs = require('fs');
 const Book = require('../model/book');
 const Chapter = require('../model/chapter');
 const cloudinary = require('../db/cloudinary');
+const deleteFile = require('../utils/deleteFiles');
 
 // deletes the waiting copy of an uploaded file, if there is one
 const removeTempFile = (req) => {
@@ -49,13 +50,14 @@ const addChapter = async (req, res) => {
       folder: 'audiobook/audio'
     });
 
-    const chapter = await Chapter.create({
-      book: book._id,
-      title: title,
-      order: Number(order),
-      duration: Number(duration),
-      audioUrl: result.secure_url
-    });
+const chapter = await Chapter.create({
+  book: book._id,
+  title: title,
+  order: Number(order),
+  duration: Number(duration),
+  audioUrl: result.secure_url,
+  audioPublicId: result.public_id
+});
 
     // add this chapter's length to the book's total
     book.duration = book.duration + Number(duration);
@@ -121,6 +123,8 @@ const deleteChapter = async (req, res) => {
       book.duration = 0;
     }
     await book.save();
+
+    await deleteFile(chapter.audioPublicId, 'video');
 
     await chapter.deleteOne();
 

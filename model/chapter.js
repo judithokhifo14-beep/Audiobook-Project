@@ -6,7 +6,8 @@ const chapterSchema = new mongoose.Schema(
     title: { type: String, required: true },
     order: { type: Number, required: true },
     duration: { type: Number, default: 0 },
-    audioUrl: { type: String, required: true }
+    audioUrl: { type: String, required: true },
+    audioPublicId: { type: String }
   },
   { timestamps: true }
 );

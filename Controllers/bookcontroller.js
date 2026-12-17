@@ -5,6 +5,7 @@ const Progress = require('../model/progress');
 const User = require('../model/user');
 const Book = require("../model/book");
 const Report = require('../model/Report');
+const removeBook = require('../utils/removeBook');
 
 // turns minutes into readable text, e.g. 90 becomes "1 hr 30 min"
 // turns seconds into readable text, e.g. 5400 becomes "1 hr 30 min"
@@ -90,6 +91,7 @@ const getBookById = async (req, res) => {
 };
 
 // ADD A NEW BOOK (any logged-in user)
+// ADD A NEW BOOK (any logged-in user)
 const addBook = async (req, res) => {
   try {
     const { title, author, description, category } = req.body;
@@ -103,6 +105,7 @@ const addBook = async (req, res) => {
     }
 
     let coverUrl = '';
+    let coverPublicId = '';
 
     // if a cover image was sent, upload it to Cloudinary
     if (req.file) {
@@ -110,6 +113,7 @@ const addBook = async (req, res) => {
         folder: 'audiobook/covers'
       });
       coverUrl = result.secure_url;
+      coverPublicId = result.public_id;
 
       // delete the waiting copy, we don't need it anymore
       fs.unlinkSync(req.file.path);
@@ -121,12 +125,12 @@ const addBook = async (req, res) => {
       description: description,
       category: category,
       coverUrl: coverUrl,
+      coverPublicId: coverPublicId,
       uploadedBy: req.user._id
     });
 
     res.status(201).json(book);
   } catch (error) {
-    console.error('addBook error:', error)
     // if something failed, clean up the waiting file
     if (req.file && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
@@ -188,6 +192,7 @@ const updateBook = async (req, res) => {
 };
 
 // DELETE A BOOK (the owner or an admin)
+// DELETE A BOOK (the owner or an admin)
 const deleteBook = async (req, res) => {
   try {
     const book = await Book.findById(req.params.id);
@@ -203,24 +208,15 @@ const deleteBook = async (req, res) => {
     if (!isOwner && !isAdmin) {
       return res.status(403).json({ message: 'This is not your book' });
     }
-  await Chapter.deleteMany({ book: book._id });
-await Progress.deleteMany({ book: book._id });
-await User.updateMany({}, { $pull: { favourites: book._id } });
-await Report.deleteMany({ book: book._id });
 
-    // clean up everything that belonged to this book
-    await Chapter.deleteMany({ book: book._id });
-    await Progress.deleteMany({ book: book._id });
-    await User.updateMany({}, { $pull: { favourites: book._id } });
-
-    await book.deleteOne();
+    // deletes the files, the chapters, progress, reports and favourites too
+    await removeBook(book);
 
     res.json({ message: 'Book deleted' });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
-
 // GET THE LIST OF CATEGORIES IN USE
 const getCategories = async (req, res) => {
   try {

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getReports, dismissReport } = require('../controllers/reportController');
+const { getReports, dismissReport } = require('../Controllers/reportController');
 const protect = require('../middleware/authMiddleware');
 const adminOnly = require('../middleware/adminMiddleware');
 
